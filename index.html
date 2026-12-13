@@ -304,7 +304,7 @@ function drawArms(mk,pos,yaw,hw,t,vel,crouch,grip,look){vel=vel||_z;
   _ax.subVectors(hw[i],sp).normalize();_t.copy(hw[i]).addScaledVector(_ax,-.14);
   _ax.subVectors(_t,sp);let d=_ax.length();if(d<.05)return;_ax.normalize();if(d>L1+L2-.01){d=L1+L2-.01;_t.copy(sp).addScaledVector(_ax,d)}
   const aa=(d*d+L1*L1-L2*L2)/(2*d),hh=Math.sqrt(Math.max(L1*L1-aa*aa,0));
-  _r.set(side*.7,-.7,0).applyAxisAngle(Y,yaw);_r.addScaledVector(_ax,-_r.dot(_ax)).normalize();
+  _r.set(side*.7,-.7,.35).applyAxisAngle(Y,yaw);_r.addScaledVector(_ax,-_r.dot(_ax));if(_r.lengthSq()<.02){_r.set(0,0,1).applyAxisAngle(Y,yaw);_r.addScaledVector(_ax,-_r.dot(_ax))}if(_r.lengthSq()<1e-4){_r.set(0,1,0);_r.addScaledVector(_ax,-_r.dot(_ax))}_r.normalize();
   _el.copy(sp).addScaledVector(_ax,aa).addScaledVector(_r,hh);
   const tg=_t.clone();aim(up,lo,_el);aim(lo,ha,tg)})}
 // игрок
@@ -413,6 +413,11 @@ function tear(b,kind){const mk=b.mk;let n=null;
  else{mk.cut.value[kind==='head'?'x':kind==='armL'?'y':'z']=1;if(kind==='head'&&mk.em)mk.em.visible=false;spawnPart(mk,kind);n=kind==='head'?'head':kind==='armL'?'upL':'upR'}
  mk.B[n].getWorldPosition(_hp);blood(_hp,70,4);mk.bleed.push({n,t:4});noise(.3,.5);snd(700+Math.random()*400,.35,.25)}
 function respawn(b){b.dead=false;heal(b);b.mk.g.rotation.x=0;const a=Math.random()*6.28;b.pos.set(Math.cos(a)*28,.9,Math.sin(a)*28);b.vel.set(0,0,0);b.on=false}
+// поза схваченной / убитой обезьяны (боты и живые игроки)
+function heldDraw(b,i){
+  const w=[0,1].map(q=>V(q?.45:-.45,b.held&&!b.dead?.7:-.7,b.held&&!b.dead?-.5:0).applyAxisAngle(Y,b.yaw).add(b.pos)),gk=b.mk.grip;if(gk&&b.mk.gp){if(gk.k==='armL')w[0].copy(b.mk.gp);if(gk.k==='armR')w[1].copy(b.mk.gp)}
+  drawArms(b.mk,b.pos,b.yaw,w,T+i,_z,0,[0,0],P.pos);if(b.held&&b.mk.B){const hb=b.mk.B.head;if(!hb.userData.p0)hb.userData.p0=hb.position.clone();hb.position.copy(hb.userData.p0);const g2=b.mk.grip;if(g2&&(g2.k==='head'||g2.k==='eyes')&&b.mk.gp){hb.parent.updateWorldMatrix(true,false);const rest=hb.parent.localToWorld(hb.userData.p0.clone());hb.position.copy(hb.parent.worldToLocal(rest.add(b.mk.gp.clone().sub(g2.a).multiplyScalar(g2.k==='head'?.9:.4))))}}if(b.dead&&!b.held){b.mk.g.rotation.x=-1.4;b.mk.g.position.y=.45}
+}
 function monAnim(sp){const w=sp>5?'Run':sp>.6?'Walk':'Idle';if(AM.want===w)return;const n=AM.acts[w];if(w==='Kill'){n.reset();n.setLoop(THREE.LoopOnce,1);n.clampWhenFinished=true}n.reset().fadeIn(.2).play();AM.cur.fadeOut(.2);AM.cur=n;AM.want=w}
 const hmark=new THREE.Mesh(sph,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthTest:false}));hmark.scale.setScalar(.09);hmark.visible=false;hmark.renderOrder=9;S.add(hmark);
 function partPts(mk,b){const g=n=>{mk.B[n].getWorldPosition(_tp);return _tp.clone()},fw=V(-Math.sin(b.yaw),0,-Math.cos(b.yaw)),hp=g('head'),o=[];
@@ -422,19 +427,20 @@ function ikArm(up,lo,ha,tg,side,yaw,off){up.getWorldPosition(_a);lo.getWorldPosi
  const L1=_a.distanceTo(_b),L2=_b.distanceTo(_c),sp=_a.clone();_ax.subVectors(tg,sp);if(_ax.length()<.05)return;_ax.normalize();
  const wr=tg.clone().addScaledVector(_ax,-off);_ax.subVectors(wr,sp);let d=_ax.length();_ax.normalize();if(d>L1+L2-.01){d=L1+L2-.01;wr.copy(sp).addScaledVector(_ax,d)}
  const aa=(d*d+L1*L1-L2*L2)/(2*d),h2=Math.sqrt(Math.max(L1*L1-aa*aa,0));
- _r.set(side*.7,-.7,0).applyAxisAngle(Y,yaw);_r.addScaledVector(_ax,-_r.dot(_ax)).normalize();
+ _r.set(side*.7,-.7,.35).applyAxisAngle(Y,yaw);_r.addScaledVector(_ax,-_r.dot(_ax));if(_r.lengthSq()<.02){_r.set(0,0,1).applyAxisAngle(Y,yaw);_r.addScaledVector(_ax,-_r.dot(_ax))}if(_r.lengthSq()<1e-4){_r.set(0,1,0);_r.addScaledVector(_ax,-_r.dot(_ax))}_r.normalize();
  _el.copy(sp).addScaledVector(_ax,aa).addScaledVector(_r,h2);aim(up,lo,_el);aim(lo,ha,wr)}
 function heal(b){b.mk.cut.value.set(0,0,0,0);b.mk.eg=0;if(b.mk.em)b.mk.em.visible=true;b.mk.bleed=[]}
 function doTear(kind){if(!kill)return;const b=kill.b,mk=b.mk;
  if(!mk.B||(kind==='armL'&&mk.cut.value.y)||(kind==='armR'&&mk.cut.value.z)||(kind==='head'&&mk.cut.value.x)||(kind==='eyes'&&(mk.eg||mk.cut.value.x)))return;
- mk.grip=null;if(mk.B.head.userData.p0)mk.B.head.position.copy(mk.B.head.userData.p0);tear(b,kind);if(kind==='head'){b.dead=true;b.dt=10;kills++}}
+ mk.grip=null;if(mk.B.head.userData.p0)mk.B.head.position.copy(mk.B.head.userData.p0);tear(b,kind);if(netTearSync(b,kind))return;if(kind==='head'){b.dead=true;b.dt=10;kills++}}
 function pickTear(x,y){const b=kill.b,mk=b.mk;if(!mk.B)return;const pts=[],fw=V(-Math.sin(b.yaw),0,-Math.cos(b.yaw)),g=n=>{mk.B[n].getWorldPosition(_tp);return _tp.clone()};
  const hp=g('head');pts.push(['head',hp],['eyes',hp.clone().add(V(0,.14,0)).addScaledVector(fw,.2)],['armL',g('upL')],['armL',g('haL')],['armR',g('upR')],['armR',g('haR')]);
  let best=null,bd=130;pts.forEach(([k,p])=>{const q=p.clone().project(cam);if(q.z>1)return;const d=Math.hypot((q.x+1)/2*innerWidth-x,(1-q.y)/2*innerHeight-y);if(d<bd){bd=d;best=k}});if(best)doTear(best)}
-function releaseVic(){if(!kill)return;const b=kill.b;b.held=false;if(b.dead)b.pos.y=.45;$('pb').style.display='none';$('zr').textContent='Правая рука';b.vel.set(-Math.sin(P.yaw)*7,4,-Math.cos(P.yaw)*7);b.on=false;if(!b.dead){b.dt=12;b.maimed=true}b.mk.grip=null;if(b.mk.B&&b.mk.B.head.userData.p0)b.mk.B.head.position.copy(b.mk.B.head.userData.p0);hmark.visible=false;kill=null;$('zr').style.display='none';$('zm').style.display='none';st[2].id=null;st[2].dx=st[2].dy=0;setStick(2,0);$('ak').textContent='✊';setMode()}
-$('ak').addEventListener('pointerdown',e=>{e.preventDefault();if(netRound){netKillTry();return}if(!mon||!AM)return;if(kill){releaseVic();return}
- let best=null,bd=3.4;bots.forEach(b=>{if(b.dead||b.held)return;const d=Math.hypot(b.pos.x-P.pos.x,b.pos.z-P.pos.z);if(d<bd&&Math.abs(b.pos.y-P.pos.y)<2.5){bd=d;best=b}});
- if(best){kill={b:best,reach:.65,push:0,arm:2.4,gr:0,gd:0,ox:AM===rb?-.2:.4,oy:-.7};AM.bn.uR.getWorldPosition(_a);AM.bn.lR.getWorldPosition(_b);AM.bn.hR.getWorldPosition(_c);kill.arm=Math.max(2.4,(_a.distanceTo(_b)+_b.distanceTo(_c))*1.3);$('pb').style.display='flex';$('gb').style.display=AM===rb?'none':'';best.held=true;best.mk.grip=null;best.mk.hk=null;best.mk.hd=0;$('zr').style.display='block';$('zr').textContent='Держащая рука';$('zl').textContent='Идти';$('jp').style.display='block';$('zm').style.display='block';$('ak').textContent='🫳';snd(120,.5,.3)}});
+function releaseVic(){if(!kill)return;const b=kill.b;b.held=false;if(b.dead)b.pos.y=.45;$('pb').style.display='none';$('zr').textContent='Правая рука';b.vel.set(-Math.sin(P.yaw)*7,4,-Math.cos(P.yaw)*7);b.on=false;if(!b.dead){b.dt=12;b.maimed=true}b.mk.grip=null;if(b.mk.B&&b.mk.B.head.userData.p0)b.mk.B.head.position.copy(b.mk.B.head.userData.p0);hmark.visible=false;if(netRound&&b.id)netSend('g',{t:'rel',v:b.id,x:Math.round(-Math.sin(P.yaw)*7),y:4,z:Math.round(-Math.cos(P.yaw)*7)});kill=null;$('zr').style.display='none';$('zm').style.display='none';st[2].id=null;st[2].dx=st[2].dy=0;setStick(2,0);$('ak').textContent='✊';setMode()}
+$('ak').addEventListener('pointerdown',e=>{e.preventDefault();if(!mon||!AM)return;if(kill){releaseVic();return}
+ if(netRound&&(net.id!==net.killer||net.ending||net.freeze>0))return;
+ let best=null,bd=3.4;(netRound?netVict():bots).forEach(b=>{if(b.dead||b.held)return;const d=Math.hypot(b.pos.x-P.pos.x,b.pos.z-P.pos.z);if(d<bd&&Math.abs(b.pos.y-P.pos.y)<2.5){bd=d;best=b}});
+ if(best){kill={b:best,reach:.65,push:0,arm:2.4,gr:0,gd:0,ox:AM===rb?-.2:.4,oy:-.7};AM.bn.uR.getWorldPosition(_a);AM.bn.lR.getWorldPosition(_b);AM.bn.hR.getWorldPosition(_c);kill.arm=Math.max(2.4,(_a.distanceTo(_b)+_b.distanceTo(_c))*1.3);$('pb').style.display='flex';$('gb').style.display=AM===rb?'none':'';best.held=true;best.mk.grip=null;best.mk.hk=null;best.mk.hd=0;if(netRound&&best.id){best.hv.copy(best.pos);best.hvT=2;netSend('g',{t:'grab',v:best.id})}$('zr').style.display='block';$('zr').textContent='Держащая рука';$('zl').textContent='Идти';$('jp').style.display='block';$('zm').style.display='block';$('ak').textContent='🫳';snd(120,.5,.3)}});
 const hb={};[[$('pu'),'push',1],[$('pl'),'push',-1],[$('gb'),'gr',1]].forEach(([el,k,v])=>el.addEventListener('pointerdown',e=>{e.preventDefault();if(!kill)return;hb[e.pointerId]=k;if(k==='push')kill.push=v;else{kill.gr=1;kill.gd=0}}));function bup(e){const k=hb[e.pointerId];delete hb[e.pointerId];if(!k||!kill)return;if(k==='push')kill.push=0;else{kill.gr=0;kill.gd=0}}addEventListener('pointerup',bup);addEventListener('pointercancel',bup);
 document.querySelectorAll('.tb').forEach(t=>t.addEventListener('pointerdown',e=>{e.preventDefault();doTear(t.dataset.k)}));
 let monEasy=false;$('mon').onclick=()=>{if(mon&&kill)releaseVic();mon=!mon;$('mon').textContent='Играть за монстра: '+(mon?'вкл':'выкл');setIt(mon?-2:0);setMode()};
@@ -928,7 +934,7 @@ function lobbyCam(){if(!lobby||xr||term.k<=0)return;
 const SB_URL='https://ufyhaawpfiewguphowfo.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVmeWhhYXdwZmlld2d1cGhvd2ZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwOTI1MTksImV4cCI6MjExMjY2ODUxOX0.wQe68Vtf1eZ8cl0mZUF3U8V_sa7VvcH0oH-mLDdV6JI';
 let netRound=false;
 const net={busy:false,sb:null,ch:null,id:Math.random().toString(36).slice(2,10),t:Date.now(),code:'',ok:false,players:new Map(),sendT:0,max:10,count:1,
- killer:null,roster:[],dead:new Set(),meDead:false,ending:false,rt:0,freeze:0,kcd:0};
+ killer:null,roster:[],dead:new Set(),meDead:false,ending:false,rt:0,freeze:0,kcd:0,held:false,hv:V(0,0,0),hvT:0,healT:0};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const codeKey=c=>[...c].map(x=>x.codePointAt(0).toString(16)).join('');
 function toast(t,ms){const e=$('tst');e.textContent=t;e.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>{e.style.display='none'},ms||3000)}
@@ -947,8 +953,20 @@ function setTag(p,name){if(p.tag){S.remove(p.tag);p.tag.material.map.dispose();p
  const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 34px sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=7;g.strokeStyle='#000c';g.strokeText(name,128,34);g.fillStyle='#fff';g.fillText(name,128,34);
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));s.scale.set(1.6,.4,1);S.add(s);p.tag=s}
 function rpGet(id){let p=net.players.get(id);if(p)return p;
- const mk=monkey('#ffffff',false);p={id,mk,pos:V(0,-50,0),tpos:V(0,-50,0),vel:V(0,0,0),yaw:0,tyaw:0,hw:[V(0,0,0),V(0,0,0)],th:[V(0,-.75,0),V(0,-.75,0)],seen:performance.now(),tag:null,mj:'',init:false,meta:null,mon:null,dead:false,deadT:0,hidden:false};
+ const mk=monkey('#ffffff',false);p={id,mk,pos:V(0,-50,0),tpos:V(0,-50,0),vel:V(0,0,0),yaw:0,tyaw:0,hw:[V(0,0,0),V(0,0,0)],th:[V(0,-.75,0),V(0,-.75,0)],seen:performance.now(),tag:null,mj:'',init:false,meta:null,mon:null,dead:false,deadT:0,hidden:false,held:false,hv:V(0,0,0),hyaw:0,hvT:0,healT:0};
  setTag(p,'Мартышка');net.players.set(id,p);return p}
+// живые игроки как цели убийцы (как NPC-обезьяны)
+function netVict(){const r=[];net.players.forEach(p=>{if(p.init&&!p.dead&&!p.hidden&&p.id!==net.killer&&net.roster.includes(p.id))r.push(p)});return r}
+// убийца оторвал часть у игрока: сообщаем всем (голова = смерть)
+function netTearSync(b,kind){if(!netRound||!b||!b.id)return false;
+ netSend('g',{t:'tear',v:b.id,k:kind});
+ if(kind==='head'){netSend('g',{t:'kill',v:b.id});netKill(b.id)}else b.healT=12;return true}
+// получили «оторвана часть»: рвём у нас на экране (у жертвы — на её собственной обезьяне)
+function netTear(v,k){if(!netRound||v===net.killer)return;const o=v===net.id?{mk:me}:net.players.get(v);if(!o||!o.mk||!o.mk.B)return;const mk=o.mk;
+ if((k==='armL'&&mk.cut.value.y)||(k==='armR'&&mk.cut.value.z)||(k==='head'&&mk.cut.value.x)||(k==='eyes'&&(mk.eg||mk.cut.value.x)))return;
+ mk.grip=null;if(mk.B.head.userData.p0)mk.B.head.position.copy(mk.B.head.userData.p0);
+ try{tear(o,k)}catch(e){}
+ if(k!=='head'){if(v===net.id)net.healT=12;else o.healT=12}}
 function rpDrop(id){const p=net.players.get(id);if(!p)return;S.remove(p.mk.g);S.remove(p.mk.sh);const i=mks.indexOf(p.mk);if(i>=0)mks.splice(i,1);
  if(p.mon)S.remove(p.mon.grp);if(p.tag){S.remove(p.tag);p.tag.material.map.dispose();p.tag.material.dispose()}net.players.delete(id)}
 function rpMeta(p,m){if(!m||typeof m!=='object')return;p.meta=m;const js=JSON.stringify([m.n,m.c,m.a]);if(p.mj===js)return;p.mj=js;
@@ -962,12 +980,24 @@ const fin_=v=>typeof v==='number'&&isFinite(v);
 function onState(pl){if(!pl||typeof pl.i!=='string'||pl.i===net.id||!Array.isArray(pl.h)||pl.h.length<6)return;
  if(![pl.x,pl.y,pl.z,pl.r,...pl.h].every(fin_))return;
  const p=rpGet(pl.i),cl=(v,m)=>Math.max(-m,Math.min(m,v));
- p.mt=pl.m==='robot'?'robot':'grinner';p.seen=performance.now();p.tpos.set(cl(pl.x,600),cl(pl.y,60),cl(pl.z,600));p.tyaw=pl.r;
+ p.mt=pl.m==='robot'?'robot':'grinner';p.seen=performance.now();
+ if(netRound&&pl.i===net.killer&&typeof pl.hid==='string'&&Array.isArray(pl.hv)&&pl.hv.length>=4&&pl.hv.every(fin_)){
+  const hh=pl.hv.map(x=>Math.max(-600,Math.min(600,x)));
+  if(pl.hid===net.id){if(net.held){net.hv.set(hh[0],hh[1],hh[2]);net.hvT=2}}
+  else{const v=net.players.get(pl.hid);if(v&&v.held){v.hv.set(hh[0],hh[1],hh[2]);v.hyaw=hh[3];v.hvT=2}}}
+ if(p.held)return;
+ p.tpos.set(cl(pl.x,600),cl(pl.y,60),cl(pl.z,600));p.tyaw=pl.r;
  p.th[0].set(cl(pl.h[0],4),cl(pl.h[1],4),cl(pl.h[2],4));p.th[1].set(cl(pl.h[3],4),cl(pl.h[4],4),cl(pl.h[5],4));
  if(!p.init){p.init=true;p.pos.copy(p.tpos);p.yaw=p.tyaw;p.hw[0].copy(p.pos).add(p.th[0]);p.hw[1].copy(p.pos).add(p.th[1])}}
 function onGame(m){if(!m||typeof m!=='object')return;
  if(m.t==='start'&&!netRound&&Array.isArray(m.r)&&m.r.includes(net.id)&&typeof m.k==='string'&&m.r.includes(m.k))beginRound(m.k,m.r.filter(x=>typeof x==='string').slice(0,20));
- else if(m.t==='kill'&&netRound&&typeof m.v==='string')netKill(m.v)}
+ else if(m.t==='kill'&&netRound&&typeof m.v==='string')netKill(m.v)
+ else if(m.t==='grab'&&netRound&&typeof m.v==='string'&&m.v!==net.killer&&!net.dead.has(m.v)){
+  if(m.v===net.id){net.held=true;net.hvT=2;net.hv.copy(P.pos);toast('ТЕБЯ СХВАТИЛИ!',1800);snd(120,.4,.3)}
+  else{const p=net.players.get(m.v);if(p){p.held=true;p.hvT=2;p.hv.copy(p.pos);p.hyaw=p.yaw}}}
+ else if(m.t==='rel'&&netRound&&typeof m.v==='string'){const c=x=>fin_(x)?Math.max(-12,Math.min(12,x)):0;
+  if(m.v===net.id){if(net.held){net.held=false;P.vel.set(c(m.x),c(m.y),c(m.z))}}else{const p=net.players.get(m.v);if(p)p.held=false}}
+ else if(m.t==='tear'&&netRound&&typeof m.v==='string'&&['head','armL','armR','eyes'].includes(m.k))netTear(m.v,m.k)}
 function netConnect(code){return new Promise(res=>{
  if(!window.supabase){res({ok:false,err:'no-lib'});return}
  let done=false;const fin=r=>{if(!done){done=true;res(r)}};
@@ -999,18 +1029,28 @@ function netTick(dt){
  if(!net.ch&&!netRound)return;
  const k=1-Math.exp(-dt*14),now=performance.now();
  net.players.forEach((p,id)=>{if(now-p.seen>9000&&p.init){rpDrop(id);netCheckEnd();return}
-  p.vel.copy(p.tpos).sub(p.pos).multiplyScalar(6);p.pos.lerp(p.tpos,k);
-  let d=p.tyaw-p.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));p.yaw+=d*k;
+  const mine=p.held&&kill&&kill.b===p;
+  if(p.held&&!mine){p.hvT-=dt;if(p.hvT<=0)p.held=false}
+  if(mine)p.vel.set(0,0,0);
+  else if(p.held){p.tpos.copy(p.hv);p.tyaw=p.hyaw;p.vel.set(0,0,0);p.pos.lerp(p.tpos,k);let d=p.tyaw-p.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));p.yaw+=d*k}
+  else{p.vel.copy(p.tpos).sub(p.pos).multiplyScalar(6);p.pos.lerp(p.tpos,k);
+   let d=p.tyaw-p.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));p.yaw+=d*k}
+  if(p.healT>0){p.healT-=dt;if(p.healT<=0&&!p.dead)heal({mk:p.mk})}
+  p.mk.bleed.forEach(sb=>{if(sb.t>0&&p.mk.B){sb.t-=dt;p.mk.B[sb.n].getWorldPosition(_hp);blood(_hp,2,1.5)}});
   [0,1].forEach(i=>{_tp.copy(p.tpos).add(p.th[i]);p.hw[i].lerp(_tp,k)});
-  if(p.dead&&!p.hidden){p.deadT-=dt;if(p.deadT<=0)p.hidden=true}
+  if(p.dead&&!p.hidden&&!p.held){p.deadT-=dt;if(p.deadT<=0)p.hidden=true}
   const asKiller=netRound&&id===net.killer;if(asKiller)remoteMonster(p);
   const showM=asKiller&&!!p.mon;
   p.mk.g.visible=!showM&&!p.hidden&&p.init;p.mk.sh.visible=p.mk.g.visible;if(p.tag)p.tag.visible=!p.hidden&&p.init;
   if(showM){const sp=Math.hypot(p.vel.x,p.vel.z),w=sp>5?'Run':sp>.6?'Walk':'Idle',m=p.mon;
    if(m.want!==w&&m.acts[w]){const n=m.acts[w];n.reset().fadeIn(.2).play();if(m.cur)m.cur.fadeOut(.2);m.cur=n;m.want=w}
    if(window.RB)RB.restore(m);m.mixer.update(dt);m.grp.position.set(p.pos.x,p.pos.y-.85,p.pos.z);m.grp.rotation.y=p.yaw;if(window.RB)RB.animate(m,dt,p.vel,T,p.yaw,false,p.hw,P.pos)}
-  else if(!p.hidden&&p.init)drawArms(p.mk,p.pos,p.yaw,p.hw,T+id.length,p.vel,0,[0,0],P.pos);
+  else if(!p.hidden&&p.init){if(p.held||p.dead)heldDraw(p,id.length);else drawArms(p.mk,p.pos,p.yaw,p.hw,T+id.length,p.vel,0,[0,0],P.pos)}
   if(p.tag)p.tag.position.set(p.pos.x,p.pos.y+1.2,p.pos.z)});
+ // схвачен: тело держит убийца
+ if(netRound&&net.held){net.hvT-=dt;if(net.hvT<=0)net.held=false;else{P.pos.copy(net.hv);P.vel.set(0,0,0)}}
+ if(net.healT>0){net.healT-=dt;if(net.healT<=0&&!net.meDead)heal({mk:me})}
+ if(me.bleed)me.bleed.forEach(sb=>{if(sb.t>0&&me.B){sb.t-=dt;me.B[sb.n].getWorldPosition(_hp);blood(_hp,2,1.5)}});
  // раунд
  if(netRound&&!net.ending){
   if(net.freeze>0){net.freeze-=dt;if(net.id===net.killer){P.vel.set(0,0,0);P.pos.x=0;P.pos.z=0;P.pos.y=Math.max(P.pos.y,1)}}
@@ -1018,7 +1058,7 @@ function netTick(dt){
   net.kcd-=dt}
  net.sendT-=dt;
  if(net.sendT<=0&&net.ch&&net.ok){net.sendT=.09;const r=n=>Math.round(n*100)/100;
-  netSend('s',{i:net.id,m:monType,x:r(P.pos.x),y:r(P.pos.y),z:r(P.pos.z),r:r(P.yaw),h:[r(hw[0].x-P.pos.x),r(hw[0].y-P.pos.y),r(hw[0].z-P.pos.z),r(hw[1].x-P.pos.x),r(hw[1].y-P.pos.y),r(hw[1].z-P.pos.z)]})}}
+  netSend('s',Object.assign({i:net.id,m:monType,x:r(P.pos.x),y:r(P.pos.y),z:r(P.pos.z),r:r(P.yaw),h:[r(hw[0].x-P.pos.x),r(hw[0].y-P.pos.y),r(hw[0].z-P.pos.z),r(hw[1].x-P.pos.x),r(hw[1].y-P.pos.y),r(hw[1].z-P.pos.z)]},(netRound&&net.id===net.killer&&kill&&kill.b&&kill.b.id)?{hid:kill.b.id,hv:[r(kill.b.pos.x),r(kill.b.pos.y),r(kill.b.pos.z),r(kill.b.yaw)]}:null))}}
 
 // --- раунд: админ запускает, игра выбирает убийцу ---
 function netStart(){
@@ -1030,7 +1070,7 @@ function netStart(){
  const k=ids[Math.floor(Math.random()*ids.length)];
  say('ИГРА НАЧИНАЕТСЯ! ИГРОКОВ: '+ids.length);
  netSend('g',{t:'start',k,r:ids});beginRound(k,ids)}
-function beginRound(k,ids){netRound=true;net.killer=k;net.roster=ids;net.dead=new Set();net.meDead=false;net.ending=false;net.rt=240;net.freeze=8;net.kcd=0;
+function beginRound(k,ids){net.held=false;net.healT=0;netRound=true;net.killer=k;net.roster=ids;net.dead=new Set();net.meDead=false;net.ending=false;net.rt=240;net.freeze=8;net.kcd=0;
  bots.forEach(b=>{b.mk.g.visible=false;b.mk.sh.visible=false});
  net.players.forEach(p=>{p.dead=false;p.hidden=false});
  shopClose();termOpen(false);
@@ -1048,7 +1088,7 @@ function netKillTry(){if(!netRound||net.ending||net.id!==net.killer||net.freeze>
  netSend('g',{t:'kill',v:best});netKill(best)}
 function netKill(v){if(!netRound||net.ending||v===net.killer||net.dead.has(v)||!net.roster.includes(v))return;net.dead.add(v);
  if(v===net.id){net.meDead=true;const f=$('fl');f.style.background='radial-gradient(circle,#c1121f66,#c1121fcc)';f.style.transition='none';f.style.opacity=.8;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity 1.2s';f.style.opacity=0}));snd(120,.5,.3);toast('ТЕБЯ УБИЛИ. Смотри, чем всё кончится',3500)}
- else{const p=net.players.get(v);if(p){p.dead=true;p.deadT=3;if(p.mk.B)try{tear({mk:p.mk},'head')}catch(e){}}}
+ else{const p=net.players.get(v);if(p){p.dead=true;p.deadT=3;if(p.mk.B&&!p.mk.cut.value.x)try{tear({mk:p.mk},'head')}catch(e){}}}
  netCheckEnd()}
 function netCheckEnd(){if(!netRound||net.ending)return;
  const here=id=>id===net.id||net.players.has(id);
@@ -1057,14 +1097,15 @@ function netCheckEnd(){if(!netRound||net.ending)return;
  if(!alive.length)endRound('killer')}
 function endRound(w){if(!netRound||net.ending)return;net.ending=true;
  toast(w==='killer'?'УБИЙЦА ПОБЕДИЛ!':'ВЫЖИВШИЕ ПОБЕДИЛИ!',3400);
- setTimeout(()=>{netRound=false;net.ending=false;net.killer=null;
+ setTimeout(()=>{if(kill)releaseVic();netRound=false;net.ending=false;net.killer=null;
   bots.forEach(b=>{b.mk.g.visible=true;b.mk.sh.visible=true});
-  net.players.forEach(p=>{if(p.mon){S.remove(p.mon.grp);p.mon=null}p.dead=false;p.hidden=false;try{heal({mk:p.mk})}catch(e){}});
+  net.held=false;net.healT=0;try{heal({mk:me})}catch(e){}
+  net.players.forEach(p=>{if(p.mon){S.remove(p.mon.grp);p.mon=null}p.dead=false;p.hidden=false;p.held=false;p.healT=0;try{heal({mk:p.mk})}catch(e){}});
   enterLobby(false);toast('Вы снова в лобби. Админ может запустить новый раунд',3500)},3400)}
 function netHud(){
  if(net.ending)return '🍌 '+nb;
  const alive=net.roster.filter(id=>id!==net.killer&&!net.dead.has(id)&&(id===net.id||net.players.has(id))).length,t=Math.max(0,net.rt|0),tm=(t/60|0)+':'+('0'+t%60).slice(-2);
- if(net.id===net.killer)return net.freeze>0?'Ты убийца · охота начнётся через '+Math.ceil(net.freeze)+' с':'Ты убийца · подойди к выжившему и нажми ✊ · выжили: '+alive+' · '+tm;
+ if(net.id===net.killer)return net.freeze>0?'Ты убийца · охота начнётся через '+Math.ceil(net.freeze)+' с':(kill?'Держишь выжившего · рви части: '+(AM===rb?'пилой (кнопка ПИЛА)':'🤏 и тяни')+' · ✊ отпустить':'Ты убийца · подойди к выжившему и нажми ✊ · выжили: '+alive)+' · '+tm;
  return (net.meDead?'Тебя убили · смотри за игрой':'Убегай от убийцы!')+' · выжили: '+alive+' · '+tm+' · 🍌 '+nb}
 
 // --- переход: пикселизация, темнота, загрузка, снова пикселизация ---
@@ -1126,7 +1167,7 @@ function loop(now){const dt=Math.min(.033,(now-last)/1e3);last=now;T+=dt;cd-=dt;
  if(xr){rig.position.set(P.pos.x,P.pos.y-1,P.pos.z);rig.rotation.y=P.yaw;vrTick(dt)}else{if(tp){const dr=V(-Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch));cam.position.copy(P.pos).addScaledVector(dr,-3.2);cam.position.y=Math.max(.3,cam.position.y+.3)}else cam.position.copy(P.pos).add(V(0,mon&&AM?1.05:.5,0)).addScaledVector(V(-Math.sin(P.yaw),0,-Math.cos(P.yaw)),mon&&AM?(AM===rb?.55:.95):0);cam.rotation.set(P.pitch,P.yaw,0);cam.fov=72+Math.min(spd*1.2,12);cam.updateProjectionMatrix()}
  lobbyCam();AM=(monType==='robot'&&rb)?rb:mm;if(mm||rb){me.g.visible=!(mon&&AM);me.sh.visible=!(mon&&AM);if(mm)mm.grp.visible=mon&&AM===mm;if(rb)rb.grp.visible=mon&&AM===rb;
   if(mon&&AM){AM.hh.value=(tp&&!xr)?0:1;monAnim(Math.hypot(P.vel.x,P.vel.z));if(window.RB)RB.restore(AM);AM.mixer.update(dt);AM.grp.position.set(P.pos.x,P.pos.y-.85,P.pos.z);AM.grp.rotation.y=P.yaw;if(window.RB){if(AM===rb)RB.tick(dt);else RB.animate(AM,dt,P.vel,T,P.yaw,!(tp&&!xr),hw,RB.near())}}}
- {const sb=$('sawb'),wn=(mon&&AM&&AM===rb&&!netRound)?'block':'none';if(sb.style.display!==wn)sb.style.display=wn}if(window.RB)RB.sync();
+ {const sb=$('sawb'),wn=(mon&&AM&&AM===rb)?'block':'none';if(sb.style.display!==wn)sb.style.display=wn}if(window.RB)RB.sync();
  if(kill&&AM){const b=kill.b,fw=V(-Math.sin(P.yaw),0,-Math.cos(P.yaw)),rt=V(Math.cos(P.yaw),0,-Math.sin(P.yaw));
   {const s2=st[1],cf0=V(-Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch)),cu0=rt.clone().cross(cf0);kill.reach=Math.max(.2,Math.min(kill.arm+.5,kill.reach+kill.push*dt*1.4));kill.ox=Math.max(-.6,Math.min(1.2,kill.ox+(s2.dx||0)*dt*1.2));kill.oy=Math.max(-1.4,Math.min(.3,kill.oy+(s2.dy||0)*dt));b.pos.copy(cam.position).addScaledVector(cf0,kill.reach).addScaledVector(rt,kill.ox).addScaledVector(cu0,kill.oy);AM.bn.uR.getWorldPosition(_tp);const dv=b.pos.clone().sub(_tp);if(dv.length()>kill.arm)b.pos.copy(_tp).addScaledVector(dv.normalize(),kill.arm);kill.reach=Math.max(.2,b.pos.clone().sub(cam.position).dot(cf0));b.pos.y=Math.max(b.pos.y,.95)}b.vel.set(0,0,0);b.yaw=P.yaw+Math.PI;
   ikArm(AM.bn.uR,AM.bn.lR,AM.bn.hR,b.pos,AM.sg||1,P.yaw,.15);
@@ -1146,8 +1187,7 @@ function loop(now){const dt=Math.min(.033,(now-last)/1e3);last=now;T+=dt;cd-=dt;
  bots.forEach(b=>b.mk.bleed.forEach(s=>{if(s.t>0&&b.mk.B){s.t-=dt;b.mk.B[s.n].getWorldPosition(_hp);blood(_hp,2,1.5)}}));bloods(dt);
  const bb=V(0,0,0);
  bots.forEach((b,i)=>{if(lobby||netRound)return;if(b.held||b.dead){
-  const w=[0,1].map(q=>V(q?.45:-.45,b.held&&!b.dead?.7:-.7,b.held&&!b.dead?-.5:0).applyAxisAngle(Y,b.yaw).add(b.pos)),gk=b.mk.grip;if(gk&&b.mk.gp){if(gk.k==='armL')w[0].copy(b.mk.gp);if(gk.k==='armR')w[1].copy(b.mk.gp)}
-  drawArms(b.mk,b.pos,b.yaw,w,T+i,_z,0,[0,0],P.pos);if(b.held&&b.mk.B){const hb=b.mk.B.head;if(!hb.userData.p0)hb.userData.p0=hb.position.clone();hb.position.copy(hb.userData.p0);const g2=b.mk.grip;if(g2&&(g2.k==='head'||g2.k==='eyes')&&b.mk.gp){hb.parent.updateWorldMatrix(true,false);const rest=hb.parent.localToWorld(hb.userData.p0.clone());hb.position.copy(hb.parent.worldToLocal(rest.add(b.mk.gp.clone().sub(g2.a).multiplyScalar(g2.k==='head'?.9:.4))))}}if(b.dead&&!b.held){b.mk.g.rotation.x=-1.4;b.mk.g.position.y=.45}return}
+  heldDraw(b,i);return}
   if(b.on){b.vel.set(0,0,0);b.t-=dt;if(b.t<0){let tx,tz;
    if(it===i){tx=P.pos.x-b.pos.x;tz=P.pos.z-b.pos.z}else{const e=ent(it);tx=b.pos.x-e.x;tz=b.pos.z-e.z;if(Math.hypot(tx,tz)>14){tx=Math.random()-.5;tz=Math.random()-.5}}
    if(Math.hypot(b.pos.x,b.pos.z)>46){tx=-b.pos.x;tz=-b.pos.z}
@@ -1191,13 +1231,13 @@ function rbCut(b,kind){const mk=b.mk;if(!mk||!mk.B)return false;
  if((kind==='armL'&&mk.cut.value.y)||(kind==='armR'&&mk.cut.value.z)||(kind==='head'&&mk.cut.value.x)||(kind==='eyes'&&(mk.eg||mk.cut.value.x)))return false;
  mk.grip=null;if(mk.B.head.userData.p0)mk.B.head.position.copy(mk.B.head.userData.p0);
  tear(b,kind);
- if(kind==='head'){b.dead=true;b.dt=10;kills++}
- else if(!b.held){b.maimed=true;b.dt=12}
+ if(!netTearSync(b,kind)){if(kind==='head'){b.dead=true;b.dt=10;kills++}
+  else if(!b.held){b.maimed=true;b.dt=12}}
  noise(.25,.5);if(RB.o)RB.o.an.shake=1;return true}
 
 // рубим обезьян без захвата: любая часть, которой коснулась пила
 function freeCut(dt){const o=RB.o;
- bots.forEach(b=>{if(b.dead||b.held||!b.mk||!b.mk.B)return;
+(netRound?netVict():bots).forEach(b=>{if(b.dead||b.held||!b.mk||!b.mk.B)return;
   b.sct=(b.sct||0)-dt;if(b.sct>0)return;
   if(b.pos.distanceTo(o.sa)>2.6)return;
   const mk=b.mk,pts=[];mk.B.head.getWorldPosition(HP);
@@ -1212,7 +1252,6 @@ RB.press=function(){const o=RB.o;if(!o||!mon||AM!==o)return;const s=RB.state;
  else{go('Retract');RB.state='retract';o.an.kick=-.5;snd(70,.3,.2)}};
 
 RB.tick=function(dt){const o=RB.o;if(!o)return;
- if(netRound&&(RB.state==='spin'||RB.state==='deploy')){go('Retract');RB.state='retract'}
  RB.animate(o,dt,P.vel,T,P.yaw,!(tp&&!xr),hw,RB.near());
  o.grp.updateMatrixWorld(true);
  const dur=o.sc.getClip().duration-.04;
@@ -1220,7 +1259,7 @@ RB.tick=function(dt){const o=RB.o;if(!o)return;
  else if(RB.state==='retract'&&o.sc.time>=dur){go('Rest');RB.state='rest'}
  o.core.getWorldPosition(o.sa);o.nose.getWorldPosition(o.sb);
  if(RB.state==='spin'){o.bz-=dt;if(o.bz<=0){o.bz=.12;snd(55+Math.random()*35,.14,.1)}
-  if(!kill&&!netRound)freeCut(dt)}
+  if(!kill&&!(netRound&&net.freeze>0))freeCut(dt)}
  $('sawb').classList.toggle('on',RB.state==='spin'||RB.state==='deploy')};
 
 // обезьяна в руке: наводим пилу на часть, держим — режем
@@ -1284,9 +1323,17 @@ RB.animate=function(m,dt,vel,T,yaw,fp,hands,look){if(!m||!m.piv||!m.grp)return;
  const q=1/Math.sqrt(a.sy);piv.scale.set(q,a.sy,q);
  m.grp.updateMatrixWorld(true);
  let HT=hands;
- if(rob&&hands){const px=m.grp.position.x,py=m.grp.position.y+.85,pz=m.grp.position.z,c=Math.cos(yaw),sn=Math.sin(yaw),G=1.8,fb=fp?1:0;
-  HT=[HT0,HT1];[0,1].forEach(i=>{const sd=i?1:-1,h=hands[i],rx=px+sd*.4*c,ry=py-.75,rz=pz-sd*.4*sn;
-   HT[i].set(h.x+(h.x-rx)*G-sn*1.1*fb,h.y+(h.y-ry)*G+1.2*fb,h.z+(h.z-rz)*G-c*1.1*fb)})}
+ if(rob&&hands){const px=m.grp.position.x,py=m.grp.position.y+.85,pz=m.grp.position.z,c=Math.cos(yaw),sn=Math.sin(yaw);
+  HT=[HT0,HT1];
+  if(fp&&local){
+   // от первого лица: руки закреплены в поле зрения (как модель оружия в шутере) и двигаются так же, как руки игрока
+   const pc=Math.cos(P.pitch),ps=Math.sin(P.pitch),fx=-sn*pc,fy=ps,fz=-c*pc,ux=sn*ps,uy=pc,uz=c*ps,cp=cam.position,ry=py+(easy?-.6:-.75);
+   [0,1].forEach(i=>{const sd=i?1:-1,h=hands[i];
+    let dx=h.x-(px+sd*.4*c),dy=h.y-ry,dz=h.z-(pz-sd*.4*sn);const l=Math.hypot(dx,dy,dz);if(l>.8){const q=.8/l;dx*=q;dy*=q;dz*=q}
+    HT[i].set(cp.x+fx*1.0+c*sd*.55+ux*-.5+dx,cp.y+fy*1.0+uy*-.5+dy,cp.z+fz*1.0-sn*sd*.55+uz*-.5+dz)})}
+  else{const G=1.5;
+   [0,1].forEach(i=>{const sd=i?1:-1,h=hands[i],rx=px+sd*.4*c,ry=py-.75,rz=pz-sd*.4*sn;
+    HT[i].set(h.x+(h.x-rx)*G,h.y+(h.y-ry)*G,h.z+(h.z-rz)*G)})}}
  if(rob&&hands&&!busy&&!easy){let def=0;const rx0=Math.cos(yaw),rz0=-Math.sin(yaw);
   B.a.forEach(A=>{if(!A.up||!A.lo||!A.ha)return;A.up.getWorldPosition(HB);const sd=((HB.x-m.grp.position.x)*rx0+(HB.z-m.grp.position.z)*rz0)>0?1:0,t=HT[sd];
    A.lo.getWorldPosition(FW);const l1=HB.distanceTo(FW);A.ha.getWorldPosition(qv);const l2=FW.distanceTo(qv);def=Math.max(def,HB.distanceTo(t)-(l1+l2)+.02)});
